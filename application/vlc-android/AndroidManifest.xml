@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-sdk tools:overrideLibrary="com.jraska.livedata.ktx, com.jraska.livedata, tools.fastlane.screengrab, android_libs.ub_uiautomator, androidx.car.app, androidx.annotation.experimental"/>
+    <uses-sdk tools:overrideLibrary="com.jraska.livedata.ktx, com.jraska.livedata, tools.fastlane.screengrab, android_libs.ub_uiautomator, androidx.car.app, androidx.annotation.experimental, androidx.webkit, com.google.android.gms.ads.impl, com.google.android.gms.ads, com.google.android.ump, com.google.android.ads.consent, com.google.android.gms.tasks, com.google.android.gms.measurement.sdk.api, com.google.android.gms.measurement, com.google.android.gms.measurement_base, com.google.android.gms.measurement_impl, com.google.android.gms.base, com.google.android.gms.common"/>
 
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission
@@ -1039,6 +1039,24 @@
                 android:resource="@xml/air_actions"/>
 
         </activity>
+
+        <!-- Moflex Streaming Player -->
+        <activity
+            android:name=".gui.moflex.MoflexPlayerActivity"
+            android:configChanges="orientation|screenSize|keyboard|keyboardHidden"
+            android:exported="true"
+            android:hardwareAccelerated="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.VLC.Player">
+            <!-- Intent filter for handling video URLs from Moflex sources -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".gui.DialogActivity"
             android:configChanges="orientation|screenSize"

@@ -2,6 +2,26 @@
     xmlns:tools="http://schemas.android.com/tools"
         android:installLocation="auto">
 
+    <uses-sdk tools:overrideLibrary="
+        com.jraska.livedata.ktx,
+        com.jraska.livedata,
+        tools.fastlane.screengrab,
+        android_libs.ub_uiautomator,
+        androidx.car.app,
+        androidx.annotation.experimental,
+        androidx.webkit,
+        com.google.android.gms.ads.impl,
+        com.google.android.gms.ads,
+        com.google.android.ump,
+        com.google.android.ads.consent,
+        com.google.android.gms.tasks,
+        com.google.android.gms.measurement.sdk.api,
+        com.google.android.gms.measurement,
+        com.google.android.gms.measurement_base,
+        com.google.android.gms.measurement_impl,
+        com.google.android.gms.base,
+        com.google.android.gms.common"/>
+
     <application
         android:name=".VLCApplication"
         android:allowBackup="true"
@@ -18,5 +38,12 @@
         android:theme="@style/Theme.VLC.Transparent"
         android:usesCleartextTraffic="true"
         android:requestLegacyExternalStorage="true"
-        tools:targetApi="q" />
+        tools:targetApi="q">
+
+        <!-- AdMob App ID (using test App ID for development) -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713" />
+
+    </application>
 </manifest>

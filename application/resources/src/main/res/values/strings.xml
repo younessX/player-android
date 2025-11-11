@@ -1434,4 +1434,8 @@
     <string name="feedback_email_warning_try_anyway">Try anyway</string>
     <string name="forum_url" translatable="false">https://forum.videolan.org/viewforum.php?f=35</string>
     <string name="doc_url" translatable="false">https://docs.videolan.me/vlc-user/android/</string>
+
+    <!-- Moflex Streaming Player -->
+    <string name="ad_will_play_in">Ad will play in:</string>
+    <string name="moflex_lock_screen">Lock/Unlock screen</string>
 </resources>
