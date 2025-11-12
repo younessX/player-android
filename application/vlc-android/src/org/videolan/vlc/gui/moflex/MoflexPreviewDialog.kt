@@ -72,8 +72,11 @@ class MoflexPreviewDialog : DialogFragment() {
     private var closeButton: ImageView? = null
     private var statusText: TextView? = null
 
-    // Server selection (currently simplified - will be enhanced later)
+    // Server selection
+    private var serverCard: View? = null
     private var serverRecyclerView: RecyclerView? = null
+    private var serverLeftArrow: ImageView? = null
+    private var serverRightArrow: ImageView? = null
 
     // Ad integration
     private var mInterstitialAd: InterstitialAd? = null
@@ -92,6 +95,11 @@ class MoflexPreviewDialog : DialogFragment() {
     private var season: String? = null
     private var episode: String? = null
 
+    // Server/provider selection
+    private var servers: List<ServerOption>? = null
+    private var selectedServerIndex: Int = 0
+    private var serverAdapter: ServerAdapter? = null
+
     // Track if we're launching full-screen to prevent stopping WebView
     private var isLaunchingFullScreen = false
 
@@ -105,6 +113,7 @@ class MoflexPreviewDialog : DialogFragment() {
         private const val ARG_POSTER_PATH = "poster_path"
         private const val ARG_SEASON = "season"
         private const val ARG_EPISODE = "episode"
+        private const val ARG_SERVERS = "servers"
 
         /**
          * Create new instance for movie preview
@@ -114,7 +123,8 @@ class MoflexPreviewDialog : DialogFragment() {
             mediaUrl: String,
             movieId: Int,
             title: String?,
-            posterPath: String?
+            posterPath: String?,
+            servers: ArrayList<ServerOption>? = null
         ): MoflexPreviewDialog {
             return MoflexPreviewDialog().apply {
                 arguments = Bundle().apply {
@@ -123,6 +133,7 @@ class MoflexPreviewDialog : DialogFragment() {
                     putInt(ARG_CONTENT_ID, movieId)
                     putString(ARG_TITLE, title)
                     putString(ARG_POSTER_PATH, posterPath)
+                    putParcelableArrayList(ARG_SERVERS, servers)
                 }
             }
         }
@@ -137,7 +148,8 @@ class MoflexPreviewDialog : DialogFragment() {
             season: String,
             episode: String,
             title: String?,
-            posterPath: String?
+            posterPath: String?,
+            servers: ArrayList<ServerOption>? = null
         ): MoflexPreviewDialog {
             return MoflexPreviewDialog().apply {
                 arguments = Bundle().apply {
@@ -148,6 +160,7 @@ class MoflexPreviewDialog : DialogFragment() {
                     putString(ARG_EPISODE, episode)
                     putString(ARG_TITLE, title)
                     putString(ARG_POSTER_PATH, posterPath)
+                    putParcelableArrayList(ARG_SERVERS, servers)
                 }
             }
         }
@@ -166,6 +179,7 @@ class MoflexPreviewDialog : DialogFragment() {
             posterPath = it.getString(ARG_POSTER_PATH)
             season = it.getString(ARG_SEASON)
             episode = it.getString(ARG_EPISODE)
+            servers = it.getParcelableArrayList(ARG_SERVERS)
         }
 
         // Load ad if API 23+
@@ -187,10 +201,16 @@ class MoflexPreviewDialog : DialogFragment() {
         fullScreenButton = view.findViewById(R.id.fullScreenButton)
         closeButton = view.findViewById(R.id.closeButton)
         statusText = view.findViewById(R.id.statusText)
+        serverCard = view.findViewById(R.id.serverCard)
         serverRecyclerView = view.findViewById(R.id.serverRecyclerView)
+        serverLeftArrow = view.findViewById(R.id.serverLeftArrow)
+        serverRightArrow = view.findViewById(R.id.serverRightArrow)
 
         // Setup click listeners
         setupClickListeners()
+
+        // Setup server selection if servers provided
+        setupServerSelection()
 
         // Attach shared WebView and load preview
         attachSharedWebViewToPreview()
@@ -224,6 +244,10 @@ class MoflexPreviewDialog : DialogFragment() {
     override fun onDismiss(dialog: DialogInterface) {
         parkSharedWebViewIfIdle()
         super.onDismiss(dialog)
+
+        // Finish the activity when dialog is dismissed to return to Moflex app
+        Log.d(TAG, "🔙 Dialog dismissed - finishing activity to return to Moflex app")
+        activity?.finish()
     }
 
     /**
@@ -237,6 +261,187 @@ class MoflexPreviewDialog : DialogFragment() {
         fullScreenButton?.setOnClickListener {
             launchFullScreen()
         }
+    }
+
+    /**
+     * Setup server selection RecyclerView
+     */
+    private fun setupServerSelection() {
+        Log.d(TAG, "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+        Log.d(TAG, "🔧 Setting up server selection")
+        Log.d(TAG, "  Servers field: ${servers?.size ?: "null"}")
+
+        val serverList = servers
+        if (serverList.isNullOrEmpty()) {
+            // No servers provided, hide the server selection card
+            Log.w(TAG, "⚠️ No servers provided - hiding server card")
+            serverCard?.visibility = View.GONE
+            return
+        }
+
+        Log.d(TAG, "✅ Servers available: ${serverList.size}")
+        serverList.forEachIndexed { index, server ->
+            Log.d(TAG, "  [$index] ${server.name}")
+        }
+
+        // Show server selection card
+        val card = serverCard
+        if (card == null) {
+            Log.e(TAG, "❌ serverCard is NULL!")
+            return
+        }
+
+        card.visibility = View.VISIBLE
+        Log.d(TAG, "📺 Server card visibility set to VISIBLE")
+
+        // Force layout on card
+        card.requestLayout()
+
+        // Log card dimensions after layout
+        card.post {
+            Log.d(TAG, "📐 Server card dimensions: ${card.width}x${card.height}")
+            Log.d(TAG, "📐 Server card visibility: ${card.visibility}")
+
+            if (card.width == 0 || card.height == 0) {
+                Log.e(TAG, "❌ Server card has ZERO dimensions! Parent dialog might have layout issues")
+                Log.d(TAG, "   Card layoutParams: ${card.layoutParams?.width}x${card.layoutParams?.height}")
+            }
+        }
+
+        // Setup RecyclerView
+        if (serverRecyclerView == null) {
+            Log.e(TAG, "❌ serverRecyclerView is NULL!")
+        } else {
+            Log.d(TAG, "✅ serverRecyclerView found")
+        }
+
+        serverRecyclerView?.apply {
+            // Ensure visibility
+            visibility = View.VISIBLE
+
+            // Set layout manager first
+            val layoutMgr = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
+            layoutManager = layoutMgr
+
+            // Create and set adapter
+            serverAdapter = ServerAdapter(serverList, selectedServerIndex) { server, index ->
+                onServerSelected(server, index)
+            }
+            adapter = serverAdapter
+            Log.d(TAG, "♻️ RecyclerView adapter set with ${serverList.size} items")
+
+            // Setup scroll listener to update arrow visibility
+            addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    updateArrowVisibility()
+                }
+            })
+
+            // Force measure and layout
+            requestLayout()
+
+            // Log dimensions and setup arrows after layout
+            post {
+                Log.d(TAG, "📐 RecyclerView dimensions: ${width}x${height}")
+                Log.d(TAG, "📐 RecyclerView visibility: $visibility")
+                Log.d(TAG, "📐 RecyclerView child count: ${childCount}")
+                Log.d(TAG, "📐 RecyclerView adapter item count: ${adapter?.itemCount}")
+
+                // Setup arrow visibility after layout
+                updateArrowVisibility()
+            }
+        }
+
+        // Setup arrow click listeners
+        setupArrowListeners()
+
+        Log.d(TAG, "✅ Server selection setup complete with ${serverList.size} servers")
+        Log.d(TAG, "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+    }
+
+    /**
+     * Setup click listeners for navigation arrows
+     */
+    private fun setupArrowListeners() {
+        serverLeftArrow?.setOnClickListener {
+            // Click on previous provider
+            val serverList = servers
+            if (serverList != null && selectedServerIndex > 0) {
+                val previousIndex = selectedServerIndex - 1
+                val previousServer = serverList[previousIndex]
+                Log.d(TAG, "⬅️ Auto-clicking previous provider: ${previousServer.name}")
+
+                // Simulate click on the previous provider
+                serverAdapter?.setSelectedPosition(previousIndex)
+                onServerSelected(previousServer, previousIndex)
+
+                // Scroll to show the selected item
+                serverRecyclerView?.smoothScrollToPosition(previousIndex)
+            }
+        }
+
+        serverRightArrow?.setOnClickListener {
+            // Click on next provider
+            val serverList = servers
+            if (serverList != null && selectedServerIndex < serverList.size - 1) {
+                val nextIndex = selectedServerIndex + 1
+                val nextServer = serverList[nextIndex]
+                Log.d(TAG, "➡️ Auto-clicking next provider: ${nextServer.name}")
+
+                // Simulate click on the next provider
+                serverAdapter?.setSelectedPosition(nextIndex)
+                onServerSelected(nextServer, nextIndex)
+
+                // Scroll to show the selected item
+                serverRecyclerView?.smoothScrollToPosition(nextIndex)
+            }
+        }
+    }
+
+    /**
+     * Update arrow visibility based on scroll position
+     */
+    private fun updateArrowVisibility() {
+        val recyclerView = serverRecyclerView ?: return
+        val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
+
+        // Get scroll positions
+        val firstVisiblePosition = layoutManager.findFirstCompletelyVisibleItemPosition()
+        val lastVisiblePosition = layoutManager.findLastCompletelyVisibleItemPosition()
+        val itemCount = recyclerView.adapter?.itemCount ?: 0
+
+        // Hide left arrow if at start
+        serverLeftArrow?.visibility = if (firstVisiblePosition == 0) {
+            View.GONE
+        } else {
+            View.VISIBLE
+        }
+
+        // Hide right arrow if at end
+        serverRightArrow?.visibility = if (lastVisiblePosition == itemCount - 1) {
+            View.GONE
+        } else {
+            View.VISIBLE
+        }
+
+        Log.d(TAG, "🔄 Arrow visibility updated - Left: ${serverLeftArrow?.visibility}, Right: ${serverRightArrow?.visibility}")
+    }
+
+    /**
+     * Handle server selection
+     */
+    private fun onServerSelected(server: ServerOption, index: Int) {
+        if (index == selectedServerIndex) {
+            Log.d(TAG, "Server already selected: ${server.name}")
+            return
+        }
+
+        Log.d(TAG, "Switching to server: ${server.name}")
+        selectedServerIndex = index
+        mediaUrl = server.mediaUrl
+
+        // Reload content with new server URL
+        loadContent(server.mediaUrl)
     }
 
     /**

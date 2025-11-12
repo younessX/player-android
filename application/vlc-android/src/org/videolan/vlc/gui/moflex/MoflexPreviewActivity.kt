@@ -67,6 +67,8 @@ class MoflexPreviewActivity : AppCompatActivity() {
         const val EXTRA_POSTER_PATH = "poster_path"
         const val EXTRA_SEASON = "season"
         const val EXTRA_EPISODE = "episode"
+        const val EXTRA_SERVER_NAMES = "server_names"
+        const val EXTRA_SERVER_URLS = "server_urls"
 
         /**
          * Launch preview for a movie
@@ -130,10 +132,24 @@ class MoflexPreviewActivity : AppCompatActivity() {
         val season = intent.getStringExtra(EXTRA_SEASON)
         val episode = intent.getStringExtra(EXTRA_EPISODE)
 
-        Log.d(TAG, "Launching preview dialog:")
+        // Extract server lists and build ServerOption objects
+        val serverNames = intent.getStringArrayListExtra(EXTRA_SERVER_NAMES)
+        val serverUrls = intent.getStringArrayListExtra(EXTRA_SERVER_URLS)
+        val servers = buildServerList(serverNames, serverUrls)
+
+        Log.d(TAG, "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+        Log.d(TAG, "📱 MoflexPreviewActivity received intent")
         Log.d(TAG, "  Media URL: $mediaUrl")
         Log.d(TAG, "  Content Type: $contentType")
         Log.d(TAG, "  Title: $title")
+        Log.d(TAG, "  Server Names: ${serverNames?.size ?: 0} items")
+        Log.d(TAG, "  Server URLs: ${serverUrls?.size ?: 0} items")
+        if (serverNames != null) {
+            serverNames.forEachIndexed { index, name ->
+                Log.d(TAG, "    [$index] $name")
+            }
+        }
+        Log.d(TAG, "  Built servers: ${servers?.size ?: 0} items")
 
         // Validate required data
         if (mediaUrl.isNullOrEmpty()) {
@@ -151,7 +167,8 @@ class MoflexPreviewActivity : AppCompatActivity() {
             title = title,
             posterPath = posterPath,
             season = season,
-            episode = episode
+            episode = episode,
+            servers = servers
         )
     }
 
@@ -165,7 +182,8 @@ class MoflexPreviewActivity : AppCompatActivity() {
         title: String?,
         posterPath: String?,
         season: String?,
-        episode: String?
+        episode: String?,
+        servers: ArrayList<ServerOption>?
     ) {
         val dialog = if (contentType == "series" && season != null && episode != null) {
             // Series preview
@@ -175,7 +193,8 @@ class MoflexPreviewActivity : AppCompatActivity() {
                 season = season,
                 episode = episode,
                 title = title,
-                posterPath = posterPath
+                posterPath = posterPath,
+                servers = servers
             )
         } else {
             // Movie preview (default)
@@ -183,7 +202,8 @@ class MoflexPreviewActivity : AppCompatActivity() {
                 mediaUrl = mediaUrl,
                 movieId = contentId,
                 title = title,
-                posterPath = posterPath
+                posterPath = posterPath,
+                servers = servers
             )
         }
 
@@ -207,5 +227,30 @@ class MoflexPreviewActivity : AppCompatActivity() {
             // Dialog was dismissed or never shown, finish the activity
             finish()
         }
+    }
+
+    /**
+     * Build ServerOption list from separate name and URL lists
+     */
+    private fun buildServerList(
+        names: ArrayList<String>?,
+        urls: ArrayList<String>?
+    ): ArrayList<ServerOption>? {
+        if (names == null || urls == null || names.size != urls.size) {
+            Log.w(TAG, "Server names and URLs mismatch or null")
+            return null
+        }
+
+        if (names.isEmpty()) {
+            return null
+        }
+
+        val servers = ArrayList<ServerOption>()
+        for (i in names.indices) {
+            servers.add(ServerOption(names[i], urls[i]))
+        }
+
+        Log.d(TAG, "Built ${servers.size} server options")
+        return servers
     }
 }

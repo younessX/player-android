@@ -1057,6 +1057,20 @@
             </intent-filter>
         </activity>
 
+        <!-- Moflex Preview Dialog -->
+        <activity
+            android:name=".gui.moflex.MoflexPreviewActivity"
+            android:configChanges="orientation|screenSize|keyboard"
+            android:exported="true"
+            android:hardwareAccelerated="true"
+            android:theme="@style/Theme.VLC.Transparent">
+            <!-- Intent filter for external app launches -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".gui.DialogActivity"
             android:configChanges="orientation|screenSize"

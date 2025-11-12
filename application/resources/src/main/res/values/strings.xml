@@ -1438,4 +1438,8 @@
     <!-- Moflex Streaming Player -->
     <string name="ad_will_play_in">Ad will play in:</string>
     <string name="moflex_lock_screen">Lock/Unlock screen</string>
+    <string name="moflex_preview_title">Preview</string>
+    <string name="moflex_server_selection">Select Server</string>
+    <string name="moflex_preview_loading">Loading preview...</string>
+    <string name="moflex_full_screen">Watch Full Screen</string>
 </resources>
